@@ -1,5 +1,5 @@
 {
-  "name": "@shipink/node",
+  "name": "@shipink/node-sdk",
   "version": "0.1.0",
   "description": "Node.js client for the Shipink shipping API: orders, rates, shipments and labels, tracking, warehouses and carriers.",
   "keywords": ["shipink", "shipping", "kargo", "label", "tracking", "ecommerce"],

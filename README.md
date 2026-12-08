@@ -10,7 +10,7 @@ Node.js client for the [Shipink API](https://docs.shipink.io/api): orders, rates
 ## Install
 
 ```
-npm install @shipink/node
+npm install @shipink/node-sdk
 ```
 
 ## Quick start
@@ -18,7 +18,7 @@ npm install @shipink/node
 Build against the **test** environment first ([sign up](https://app.dev.shipink.io/signup)). Real cards do not work there; use the test cards from the docs.
 
 ```ts
-import { Shipink, hasPrice, requiresCard, type Package } from '@shipink/node'
+import { Shipink, hasPrice, requiresCard, type Package } from '@shipink/node-sdk'
 
 const shipink = new Shipink({
   username: process.env.SHIPINK_USERNAME!,
@@ -82,7 +82,7 @@ if (shipment.tracking?.id) {
 
 Create **one** `Shipink` instance and share it: that reuses the token and the connections.
 
-CommonJS works the same way: `const { Shipink } = require('@shipink/node')`.
+CommonJS works the same way: `const { Shipink } = require('@shipink/node-sdk')`.
 
 Field names are the API's own (`order_id`, `country_code`), so the [API docs](https://docs.shipink.io/api) apply as written. Dates are ISO 8601 strings.
 
@@ -116,7 +116,7 @@ for await (const order of shipink.orders.all()) {
 An error answer from the API is a `ShipinkError`:
 
 ```ts
-import { ErrorCode, ShipinkError } from '@shipink/node'
+import { ErrorCode, ShipinkError } from '@shipink/node-sdk'
 
 try {
   await shipink.shipments.create(request)
