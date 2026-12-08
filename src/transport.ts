@@ -174,6 +174,8 @@ export class Transport {
     let reauthenticated = false
 
     for (let attempt = 0; ; attempt++) {
+      // A call that is already cancelled sends nothing, not even a login.
+      if (options.signal?.aborted) throw abortReason(options.signal)
       const token = await this.token()
 
       let status: number
@@ -199,6 +201,10 @@ export class Transport {
 
       const parsed = parse(text)
       if (status >= 200 && status < 300 && !(isEnvelope(parsed) && parsed.success === false)) {
+        if (parsed === undefined && text.trim() !== '') {
+          // A proxy's HTML page with a 200, for example.
+          throw new ShipinkError(status, undefined, 'Shipink answered with something that is not JSON.', [], snippet(text))
+        }
         // Answers are wrapped as {success, meta, data}. The docs show some of them unwrapped,
         // so a body that is not a wrapper is the data itself.
         if (isEnvelope(parsed)) return { data: parsed.data as T | undefined, total: parsed.meta?.total }
@@ -276,8 +282,9 @@ export class Transport {
       try {
         token = await this.requestToken({ refresh_token: this.refreshToken })
       } catch (error) {
-        if (!(error instanceof ShipinkAuthError)) throw error // network or timeout
-        // The refresh token expired too: full login.
+        if (!(error instanceof ShipinkAuthError)) throw error // network, timeout, or the login service is down
+        // The refresh token expired too: full login, and do not offer it again.
+        this.refreshToken = undefined
       }
     }
     token ??= await this.requestToken({ username: this.username, password: this.password })
@@ -298,12 +305,14 @@ export class Transport {
     if (status >= 200 && status < 300 && token.access_token) return token
 
     // /token speaks OAuth: {"error": "invalid_grant", "error_description": "..."}.
-    throw new ShipinkAuthError(
-      status,
-      envelope.error ?? envelope.meta?.code,
-      envelope.error_description || envelope.meta?.message || `Shipink login failed with HTTP ${status}.`,
-      snippet(text),
-    )
+    const code = envelope.error ?? envelope.meta?.code
+    const message =
+      envelope.error_description || envelope.meta?.message || envelope.message || `Shipink login failed with HTTP ${status}.`
+    // Only these say the credentials were turned down. A 5xx or 429 says nothing about them.
+    if (status === 400 || status === 401 || status === 403) {
+      throw new ShipinkAuthError(status, code, message, snippet(text))
+    }
+    throw new ShipinkError(status, code, message, [], snippet(text))
   }
 }
 

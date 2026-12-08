@@ -447,3 +447,75 @@ test("the caller's AbortSignal cancels the call and is not repeated", async () =
   })
   assert.equal(env.apiCalls.length, 2)
 })
+
+// ─── Found in review ────────────────────────────────────────────────────────
+
+test('a login service that is down is not an auth error', async () => {
+  const env = setup(always(200, ONE_ORDER))
+  env.token = () => json(503, '<html>Service Unavailable</html>')
+
+  await assert.rejects(
+    env.client.orders.get('a'),
+    (e) => e instanceof ShipinkError && !(e instanceof ShipinkAuthError) && e.status === 503,
+  )
+})
+
+test('a failing refresh is not mistaken for an expired one', async () => {
+  const env = setup(always(200, ONE_ORDER))
+  await env.client.orders.get('a')
+
+  env.token = () => json(502, '')
+  env.now += 2 * 3600 * 1000
+  await assert.rejects(env.client.orders.get('b'), (e) => e instanceof ShipinkError && e.status === 502)
+  assert.equal(env.tokenCalls.length, 2) // login, failed refresh; no second login
+
+  // The refresh token is still good once the service is back.
+  env.token = undefined
+  await env.client.orders.get('c')
+  assert.equal(env.tokenCalls[2].body, '{"refresh_token":"refresh-1"}')
+})
+
+test('a rejected refresh token is not offered again', async () => {
+  const env = setup(always(200, ONE_ORDER))
+  await env.client.orders.get('a')
+
+  env.token = () => json(401, '{"error":"invalid_grant"}')
+  env.now += 2 * 3600 * 1000
+  await assert.rejects(env.client.orders.get('b'), ShipinkAuthError)
+  await assert.rejects(env.client.orders.get('c'), ShipinkAuthError)
+
+  assert.equal(env.tokenCalls.length, 4) // login; refresh + login; login only
+  assert.match(env.tokenCalls[3].body, /password/)
+})
+
+test('a call that is already cancelled sends nothing', async () => {
+  const env = setup(always(200, ONE_ORDER))
+  const controller = new AbortController()
+  controller.abort()
+
+  await assert.rejects(env.client.orders.get('a', { signal: controller.signal }), { name: 'AbortError' })
+  assert.equal(env.calls.length, 0)
+})
+
+test('carrier services take the carrier id in either spelling', async () => {
+  const env = setup(always(200, '{"success":true,"data":[]}'))
+
+  await env.client.carrierServices.list({ carrierId: 'sendeo' })
+  await env.client.carrierServices.list({ carrier_id: 'aras' })
+  await env.client.carrierServices.list()
+
+  assert.deepEqual(env.apiCalls.map((c) => c.path), [
+    '/carrier-services?carrier_id=sendeo',
+    '/carrier-services?carrier_id=aras',
+    '/carrier-services',
+  ])
+})
+
+test('a 2xx answer that is not JSON is an error', async () => {
+  const env = setup(always(200, '<html>Welcome to the proxy</html>'))
+
+  await assert.rejects(
+    env.client.carriers.list(),
+    (e) => e instanceof ShipinkError && e.status === 200 && /not JSON/.test(e.message),
+  )
+})

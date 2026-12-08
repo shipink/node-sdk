@@ -218,9 +218,16 @@ export class CarrierServices {
   /** @internal */
   constructor(private readonly transport: Transport) {}
 
-  /** @param params.carrierId Only this carrier's services, e.g. `sendeo`. */
-  list(params: { carrierId?: string } = {}, options?: RequestOptions): Promise<CarrierService[]> {
-    const query = params.carrierId ? `?carrier_id=${encodeURIComponent(params.carrierId)}` : ''
+  /**
+   * @param params.carrierId Only this carrier's services, e.g. `sendeo`. The API's own spelling,
+   *   `carrier_id`, works too.
+   */
+  list(
+    params: { carrierId?: string; carrier_id?: string } = {},
+    options?: RequestOptions,
+  ): Promise<CarrierService[]> {
+    const carrierId = params.carrierId ?? params.carrier_id
+    const query = carrierId ? `?carrier_id=${encodeURIComponent(carrierId)}` : ''
     return this.transport.list('GET', `/carrier-services${query}`, options)
   }
 }

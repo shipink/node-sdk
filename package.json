@@ -5,6 +5,13 @@
   "keywords": ["shipink", "shipping", "kargo", "label", "tracking", "ecommerce"],
   "homepage": "https://docs.shipink.io/api",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shipink/node-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shipink/node-sdk/issues"
+  },
   "type": "module",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
