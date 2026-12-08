@@ -171,3 +171,7 @@ npm test
 ```
 
 `npm test` builds both outputs, type-checks the README example, and runs the tests against a fake `fetch`. It makes no calls to Shipink.
+
+## License
+
+[MIT](LICENSE)

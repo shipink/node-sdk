@@ -4,6 +4,7 @@
   "description": "Node.js client for the Shipink shipping API: orders, rates, shipments and labels, tracking, warehouses and carriers.",
   "keywords": ["shipink", "shipping", "kargo", "label", "tracking", "ecommerce"],
   "homepage": "https://docs.shipink.io/api",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
